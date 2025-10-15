@@ -1,0 +1,19 @@
+{
+  "schemaName": "views_schema",
+  "dimensionFieldSpecs": [
+    { "name": "stream_id", "dataType": "STRING" },
+    { "name": "session_id", "dataType": "STRING" },
+    { "name": "eventType", "dataType": "STRING" }
+  ],
+  "metricFieldSpecs": [
+    { "name": "seq", "dataType": "INT" }
+  ],
+  "dateTimeFieldSpecs": [
+    {
+      "name": "ts",
+      "dataType": "LONG",
+      "format": "EPOCH",
+      "granularity": "1:MILLISECONDS"
+    }
+  ]
+}

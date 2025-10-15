@@ -1,0 +1,26 @@
+{
+  "tableName": "views_realtime",
+  "tableType": "REALTIME",
+  "segmentsConfig": {
+    "timeColumnName": "ts",
+    "segmentPushType": "APPEND"
+  },
+  "tenants": {
+    "broker": "DefaultTenant",
+    "server": "DefaultTenant"
+  },
+  "tableIndexConfig": {
+    "loadMode": "MMAP"
+  },
+  "ingestionConfig": {
+    "streamIngestionConfig": {
+      "streamConfigMaps": {
+        "streamType": "kafka",
+        "stream.kafka.topic.name": "events.views",
+        "stream.kafka.consumer.type": "lowLevel",
+        "stream.kafka.decoder.class": "org.apache.pinot.plugin.stream.kafka.KafkaJSONMessageDecoder",
+        "stream.kafka.broker.list": "localhost:9092"
+      }
+    }
+  }
+}

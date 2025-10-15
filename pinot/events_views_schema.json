@@ -1,0 +1,16 @@
+{
+  "schemaName": "events_views",
+  "dimensionFieldSpecs": [
+    { "name": "type", "dataType": "STRING" },
+    { "name": "room", "dataType": "STRING" },
+    { "name": "user", "dataType": "STRING" }
+  ],
+  "metricFieldSpecs": [
+    { "name": "count", "dataType": "INT" }
+  ],
+  "timeFieldSpec": {
+    "name": "ts",
+    "dataType": "LONG",
+    "format": "1:MILLISECONDS:EPOCH"
+  }
+}

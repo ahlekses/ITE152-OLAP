@@ -1,0 +1,22 @@
+{
+  "tableName": "events_views",
+  "tableType": "REALTIME",
+  "segmentsConfig": {
+    "timeColumnName": "ts",
+    "timeType": "MILLISECONDS",
+    "retentionTimeUnit": "DAYS",
+    "retentionTimeValue": "7"
+  },
+  "tableIndexConfig": {
+    "loadMode": "MMAP",
+    "invertedIndexColumns": ["type", "room", "user"]
+  },
+  "ingestionConfig": {
+    "streamConfigs": {
+      "streamType": "kafka",
+      "stream.kafka.topic.name": "events.views",
+      "stream.kafka.broker.list": "kafka:9092",
+      "stream.kafka.consumer.type": "lowlevel"
+    }
+  }
+}

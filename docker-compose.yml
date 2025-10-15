@@ -1,0 +1,141 @@
+services:
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: frontend
+    ports:
+      - "5173:5173"
+    depends_on:
+      - backend
+    networks:
+      - app-network
+
+  backend:
+    build: ./backend
+    container_name: backend
+    depends_on:
+      - db
+      - kafka
+      - pinot-broker
+    environment:
+      DB_HOST: db
+      DB_USER: root
+      DB_PASSWORD: root
+      DB_NAME: olapdb
+      KAFKA_BROKER: kafka:9092
+    ports:
+      - "5000:5000"
+    networks:
+      - app-network
+
+  db:
+    image: mysql:8
+    container_name: db
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: olapdb
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+    networks:
+      - app-network
+
+  zookeeper:
+    image: zookeeper:3.8.1
+    container_name: zookeeper
+    ports:
+      - "2181:2181"
+    environment:
+      ZOO_MY_ID: 1
+      ZOO_SERVERS: server.1=zookeeper:2888:3888;2181
+    volumes:
+      - zookeeper-data:/data
+      - zookeeper-logs:/datalog
+    networks:
+      - app-network
+
+  kafka:
+    image: confluentinc/cp-kafka:7.5.0
+    container_name: kafka
+    depends_on:
+      - zookeeper
+    ports:
+      - "9092:9092"
+      - "29092:29092"
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,PLAINTEXT_HOST://localhost:29092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+    networks:
+      - app-network
+    healthcheck:
+      test: ["CMD", "kafka-broker-api-versions", "--bootstrap-server", "localhost:9092"]
+      interval: 10s
+      timeout: 10s
+      retries: 5
+
+  pinot-controller:
+    image: apachepinot/pinot:1.0.0
+    container_name: pinot-controller
+    command: "StartController -zkAddress zookeeper:2181 -clusterName PinotCluster"
+    depends_on:
+      - zookeeper
+    ports:
+      - "9000:9000"
+    environment:
+      JAVA_OPTS: "-Xms512M -Xmx1G"
+    volumes:
+      - pinot-controller-data:/tmp/data/controller
+    networks:
+      - app-network
+
+  pinot-broker:
+    image: apachepinot/pinot:1.0.0
+    container_name: pinot-broker
+    command: "StartBroker -zkAddress zookeeper:2181 -clusterName PinotCluster"
+    depends_on:
+      - pinot-controller
+    ports:
+      - "8099:8099"
+    environment:
+      JAVA_OPTS: "-Xms512M -Xmx1G"
+    networks:
+      - app-network
+
+  pinot-server:
+    image: apachepinot/pinot:1.0.0
+    container_name: pinot-server
+    depends_on:
+      - pinot-broker
+    entrypoint: >
+      /bin/sh -c "sleep 15 && pinot-admin.sh StartServer -zkAddress zookeeper:2181 -clusterName PinotCluster"
+    ports:
+      - "8098:8098"
+    environment:
+      JAVA_OPTS: "-Xms512M -Xmx1G"
+    volumes:
+      - pinot-server-data:/tmp/data/server
+    networks:
+      - app-network
+
+
+
+volumes:
+  mysql-data:
+  zookeeper-data:
+  zookeeper-logs:
+  kafka-data:
+  pinot-controller-data:
+  pinot-server-data:
+
+networks:
+  app-network:
+    driver: bridge
